@@ -1,0 +1,10 @@
+name: BlackCoreLink
+version: 1.0.0
+main: lol.playsmp.blackcore.BlackCoreLinkPlugin
+api-version: '1.16'
+description: Links BlackCore Minecraft players to the BlackCore website via Supabase.
+commands:
+  link:
+    description: Link your Minecraft account to your BlackCore website account.
+    usage: /link <code>
+    aliases: [weblogin, bclink]

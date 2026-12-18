@@ -1,0 +1,9 @@
+# BlackCoreLink Plugin Configuration
+# Connected to BlackCore Supabase Project
+supabase:
+  url: "https://osrkebsmbtxzalgaodow.supabase.co"
+  service-role-key: "YOUR_SUPABASE_SERVICE_ROLE_KEY"
+
+# Future store reward polling interval (in seconds). Set to 0 to disable.
+rewards:
+  poll-interval-seconds: 30
