@@ -122,6 +122,12 @@ export function HeroSection({
                   <span className="font-mono-code text-base font-extrabold text-white sm:text-lg">
                     {SERVER_INFO.ip}
                   </span>
+                  <span className="mt-1 block text-xs font-bold text-zinc-300">
+                    Bedrock Port:{' '}
+                    <span className="font-mono-code font-extrabold text-red-400">
+                      {SERVER_INFO.bedrockPort}
+                    </span>
+                  </span>
                 </div>
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-600/20 text-red-400 transition-colors group-hover:bg-red-600 group-hover:text-white">
                   {copied ? <Check className="h-5 w-5 text-emerald-400" /> : <Copy className="h-5 w-5" />}
@@ -246,14 +252,6 @@ export function HeroSection({
                 />
                 <div className="pointer-events-none absolute inset-0 rounded-3xl ring-1 ring-inset ring-white/10" />
               </motion.div>
-
-              {/* Floating Bedrock Port Pill */}
-              <div className="glass-obsidian absolute -bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-red-500/30 px-4 py-1.5 text-xs font-bold text-zinc-200 shadow-lg">
-                Bedrock Port:{' '}
-                <span className="font-mono-code font-extrabold text-red-400">
-                  {SERVER_INFO.bedrockPort}
-                </span>
-              </div>
             </div>
           </motion.div>
         </div>
