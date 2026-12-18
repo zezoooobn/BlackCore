@@ -18,6 +18,8 @@ import {
   Clock,
   Send,
   Lock,
+  Upload,
+  Image as ImageIcon,
 } from 'lucide-react';
 import { STORE_PRODUCTS } from '../data/serverData';
 import {
@@ -52,6 +54,10 @@ function mapInstaPayError(code: string): string {
       return 'هذا المنتج غير متوفر حالياً في المتجر.';
     case 'INSTAPAY_SENDER_REQUIRED':
       return 'من فضلك اكتب اسم حساب InstaPay أو الإيميل/الرقم الذي حوّلت منه.';
+    case 'INSTAPAY_PROOF_REQUIRED':
+      return 'من فضلك أرفق صورة إيصال التحويل أولاً.';
+    case 'PROOF_IMAGE_TOO_LARGE':
+      return 'حجم صورة التحويل كبير جداً، اختر صورة أصغر.';
     default:
       return `تعذر إرسال الطلب (${code}). تأكد من الاتصال وحاول مرة أخرى.`;
   }
@@ -80,6 +86,7 @@ export default function ShopSection({
   const [acceptingTerms, setAcceptingTerms] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [instapaySender, setInstapaySender] = useState('');
+  const [proofImage, setProofImage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
@@ -178,6 +185,51 @@ export default function ShopSection({
     }
   };
 
+  const handleProofFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setCheckoutError('يرجى اختيار ملف صورة صالح (JPG / PNG).');
+      return;
+    }
+
+    setCheckoutError(null);
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result !== 'string') return;
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 1200;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          const ratio = Math.min(maxDim / width, maxDim / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          setProofImage(reader.result as string);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        const compressed = canvas.toDataURL('image/jpeg', 0.8);
+        if (compressed.length > 1_400_000) {
+          setCheckoutError('حجم الصورة كبير جداً حتى بعد الضغط، اختر صورة أخرى.');
+          return;
+        }
+        setProofImage(compressed);
+      };
+      img.onerror = () => {
+        setCheckoutError('تعذر قراءة الصورة، جرب صورة أخرى.');
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleSubmitInstaPay = async (e: React.FormEvent) => {
     e.preventDefault();
     setCheckoutError(null);
@@ -187,11 +239,16 @@ export default function ShopSection({
       setCheckoutError('اكتب حساب InstaPay أو الإيميل/الرقم الذي حوّلت منه.');
       return;
     }
+    if (!proofImage) {
+      setCheckoutError('يجب إرفاق صورة إيصال التحويل قبل الإرسال.');
+      return;
+    }
 
     setSubmitting(true);
     const res = await submitInstaPayOrder({
       productId: 'vip_rank',
       instapaySender: cleanSender,
+      proofImage,
     });
     setSubmitting(false);
 
@@ -203,6 +260,7 @@ export default function ShopSection({
     setSubmitSuccess(true);
     setHasPendingOrder(true);
     setInstapaySender('');
+    setProofImage('');
   };
 
   return (
@@ -561,6 +619,46 @@ export default function ShopSection({
                       onChange={(e) => setInstapaySender(e.target.value)}
                       className="w-full rounded-xl border border-white/15 bg-black/60 px-4 py-2.5 font-mono-code text-sm text-white outline-none focus:border-purple-500"
                     />
+                  </div>
+
+                  {/* Transfer screenshot upload (required) */}
+                  <div>
+                    <label className="mb-1.5 block text-xs font-bold text-zinc-300">
+                      صورة إيصال التحويل (مطلوب)
+                    </label>
+                    <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-purple-500/40 bg-black/40 p-3.5 text-center transition hover:border-purple-400 hover:bg-purple-950/20">
+                      {proofImage ? (
+                        <div className="flex w-full items-center gap-3">
+                          <img
+                            src={proofImage}
+                            alt="صورة التحويل"
+                            className="h-14 w-14 shrink-0 rounded-xl border border-white/15 object-cover"
+                          />
+                          <div className="min-w-0 flex-1 text-right">
+                            <p className="text-xs font-bold text-emerald-300">
+                              تم إرفاق صورة التحويل بنجاح
+                            </p>
+                            <p className="text-[11px] text-zinc-400">
+                              اضغط هنا لتغيير الصورة
+                            </p>
+                          </div>
+                          <ImageIcon className="h-4 w-4 shrink-0 text-purple-400" />
+                        </div>
+                      ) : (
+                        <>
+                          <Upload className="h-5 w-5 text-purple-400" />
+                          <span className="text-xs font-bold text-zinc-300">
+                            اضغط هنا لرفع صورة إيصال التحويل (Screenshot)
+                          </span>
+                        </>
+                      )}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleProofFileChange}
+                        className="hidden"
+                      />
+                    </label>
                   </div>
 
                   {checkoutError && (

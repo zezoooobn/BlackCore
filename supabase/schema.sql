@@ -654,6 +654,7 @@ revoke insert, update, delete on public.store_products from anon, authenticated;
 
 -- 14. INSTAPAY FIELDS ON STORE ORDERS
 alter table public.store_orders add column if not exists instapay_sender text;
+alter table public.store_orders add column if not exists instapay_proof_url text;
 alter table public.store_orders add column if not exists admin_note text;
 
 -- NOTE: To grant Admin access to your own account, run in SQL Editor:

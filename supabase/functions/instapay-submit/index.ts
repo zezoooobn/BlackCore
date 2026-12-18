@@ -21,9 +21,16 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const productId = String(body?.productId ?? 'vip_rank').trim();
     const instapaySender = String(body?.instapaySender ?? '').trim();
+    const proofImage = String(body?.proofImage ?? '').trim();
 
     if (!instapaySender || instapaySender.length < 3 || instapaySender.length > 100) {
       return jsonResponse({ error: 'INSTAPAY_SENDER_REQUIRED' }, 400);
+    }
+    if (!proofImage || !proofImage.startsWith('data:image/')) {
+      return jsonResponse({ error: 'INSTAPAY_PROOF_REQUIRED' }, 400);
+    }
+    if (proofImage.length > 1_500_000) {
+      return jsonResponse({ error: 'PROOF_IMAGE_TOO_LARGE' }, 400);
     }
 
     const { user, supabase } = auth;
@@ -72,6 +79,7 @@ Deno.serve(async (req) => {
         payment_method: 'instapay',
         gateway: 'instapay',
         instapay_sender: instapaySender,
+        instapay_proof_url: proofImage,
         status: 'pending',
         terms_accepted: true,
         terms_accepted_at: new Date().toISOString(),

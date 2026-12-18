@@ -56,6 +56,7 @@ export default function AdminPanelModal({
 
   // Orders & Users state
   const [orders, setOrders] = useState<AdminOrderRow[]>([]);
+  const [previewProofUrl, setPreviewProofUrl] = useState<string | null>(null);
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [userSearch, setUserSearch] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -563,6 +564,20 @@ export default function AdminPanelModal({
                                   {ord.instapay_sender || '-'}
                                 </span>
                               </p>
+                              {ord.instapay_proof_url && (
+                                <button
+                                  type="button"
+                                  onClick={() => setPreviewProofUrl(ord.instapay_proof_url || null)}
+                                  className="mt-1 inline-flex items-center gap-2 rounded-xl border border-purple-500/35 bg-purple-500/10 px-2.5 py-1.5 text-[11px] font-bold text-purple-200 transition hover:bg-purple-500/20 cursor-pointer"
+                                >
+                                  <img
+                                    src={ord.instapay_proof_url}
+                                    alt="صورة التحويل"
+                                    className="h-8 w-8 rounded-lg object-cover"
+                                  />
+                                  <span>عرض صورة التحويل</span>
+                                </button>
+                              )}
                               <p className="font-mono-code text-[10px] text-zinc-500">
                                 {new Date(ord.created_at).toLocaleString('ar-EG')}
                               </p>
@@ -674,6 +689,32 @@ export default function AdminPanelModal({
             </div>
           </motion.div>
         </motion.div>
+      )}
+
+      {previewProofUrl && (
+        <div
+          onClick={() => setPreviewProofUrl(null)}
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/85 p-4 backdrop-blur-md"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-h-[90vh] max-w-2xl overflow-hidden rounded-2xl border border-white/15 bg-zinc-950 p-2 shadow-2xl"
+          >
+            <button
+              type="button"
+              onClick={() => setPreviewProofUrl(null)}
+              className="absolute top-3 left-3 rounded-xl bg-black/70 p-2 text-zinc-200 hover:bg-red-600 cursor-pointer"
+              aria-label="إغلاق الصورة"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <img
+              src={previewProofUrl}
+              alt="صورة إيصال التحويل"
+              className="max-h-[82vh] w-auto rounded-xl object-contain"
+            />
+          </div>
+        </div>
       )}
     </AnimatePresence>
   );

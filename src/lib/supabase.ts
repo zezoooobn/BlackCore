@@ -73,6 +73,7 @@ export interface AdminOrderRow {
   payment_method: string;
   gateway: string;
   instapay_sender: string | null;
+  instapay_proof_url?: string | null;
   admin_note: string | null;
   status: 'pending' | 'paid' | 'failed' | 'cancelled' | 'refunded';
   created_at: string;
@@ -181,6 +182,7 @@ export async function fetchStoreCatalog(): Promise<{
 export async function submitInstaPayOrder(params: {
   productId: string;
   instapaySender: string;
+  proofImage: string;
 }): Promise<{ success?: boolean; orderId?: string; status?: string; error?: string }> {
   if (!supabase) return { error: 'SUPABASE_NOT_CONFIGURED' };
   const { data: sessionData } = await supabase.auth.getSession();
@@ -191,6 +193,7 @@ export async function submitInstaPayOrder(params: {
     body: {
       productId: params.productId,
       instapaySender: params.instapaySender,
+      proofImage: params.proofImage,
     },
     headers: { Authorization: `Bearer ${accessToken}` },
   });
