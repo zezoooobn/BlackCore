@@ -1,0 +1,97 @@
+import {
+  corsHeaders,
+  getAuthenticatedUser,
+  jsonResponse,
+} from '../_shared/catalog.ts';
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: corsHeaders });
+  }
+  if (req.method !== 'POST') {
+    return jsonResponse({ error: 'METHOD_NOT_ALLOWED' }, 405);
+  }
+
+  try {
+    const auth = await getAuthenticatedUser(req);
+    if (!auth) {
+      return jsonResponse({ error: 'UNAUTHORIZED' }, 401);
+    }
+
+    const body = await req.json();
+    const productId = String(body?.productId ?? 'vip_rank').trim();
+    const instapaySender = String(body?.instapaySender ?? '').trim();
+
+    if (!instapaySender || instapaySender.length < 3 || instapaySender.length > 100) {
+      return jsonResponse({ error: 'INSTAPAY_SENDER_REQUIRED' }, 400);
+    }
+
+    const { user, supabase } = auth;
+
+    const [{ data: profile, error: profErr }, { data: product, error: prodErr }] =
+      await Promise.all([
+        supabase
+          .from('profiles')
+          .select('id, mc_username, vip_owned, terms_accepted')
+          .eq('id', user.id)
+          .single(),
+        supabase
+          .from('store_products')
+          .select('id, name, price_egp, is_available')
+          .eq('id', productId)
+          .maybeSingle(),
+      ]);
+
+    if (profErr || !profile) {
+      return jsonResponse({ error: 'PROFILE_NOT_FOUND' }, 404);
+    }
+    if (!profile.mc_username) {
+      return jsonResponse({ error: 'MC_NOT_LINKED' }, 400);
+    }
+    if (!profile.terms_accepted) {
+      return jsonResponse({ error: 'TERMS_NOT_ACCEPTED' }, 400);
+    }
+    if (profile.vip_owned && productId === 'vip_rank') {
+      return jsonResponse({ error: 'ALREADY_OWNED' }, 409);
+    }
+    if (prodErr || !product) {
+      return jsonResponse({ error: 'INVALID_PRODUCT' }, 400);
+    }
+    if (!product.is_available) {
+      return jsonResponse({ error: 'PRODUCT_UNAVAILABLE' }, 400);
+    }
+
+    const { data: order, error: orderErr } = await supabase
+      .from('store_orders')
+      .insert({
+        user_id: user.id,
+        mc_username: profile.mc_username,
+        product_id: product.id,
+        amount_cents: Math.max(0, Math.trunc(Number(product.price_egp))) * 100,
+        currency: 'EGP',
+        payment_method: 'instapay',
+        gateway: 'instapay',
+        instapay_sender: instapaySender,
+        status: 'pending',
+        terms_accepted: true,
+        terms_accepted_at: new Date().toISOString(),
+      })
+      .select('id, status, created_at')
+      .single();
+
+    if (orderErr || !order) {
+      return jsonResponse({ error: 'ORDER_CREATE_FAILED' }, 500);
+    }
+
+    return jsonResponse({
+      success: true,
+      orderId: order.id,
+      status: order.status,
+    });
+  } catch (err) {
+    return jsonResponse(
+      { error: err instanceof Error ? err.message : 'INTERNAL_ERROR' },
+      500
+    );
+  }
+});

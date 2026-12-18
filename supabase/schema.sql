@@ -31,6 +31,7 @@ alter table public.profiles add column if not exists mc_skin_url text;
 alter table public.profiles add column if not exists vip_owned boolean not null default false;
 alter table public.profiles add column if not exists terms_accepted boolean not null default false;
 alter table public.profiles add column if not exists terms_accepted_at timestamptz;
+alter table public.profiles add column if not exists is_admin boolean not null default false;
 
 -- Enable strict Row Level Security on profiles
 alter table public.profiles enable row level security;
@@ -66,6 +67,7 @@ begin
        or new.google_connected is distinct from old.google_connected
        or new.email is distinct from old.email
        or new.setup_completed is distinct from old.setup_completed
+       or new.is_admin is distinct from old.is_admin
        or new.id is distinct from old.id then
       raise exception 'Forbidden: privileged profile fields cannot be modified directly.';
     end if;
@@ -595,3 +597,64 @@ create policy "Users can view own rewards"
   on public.pending_rewards for select
   using (auth.uid() = user_id);
 revoke insert, update, delete on public.pending_rewards from anon, authenticated;
+
+-- 12. STORE SETTINGS (InstaPay QR Code, InstaPay Email/IPA, Card Coming Soon)
+create table if not exists public.store_settings (
+  id integer primary key default 1 check (id = 1),
+  instapay_email text not null default '',
+  instapay_qr_url text not null default '',
+  instapay_note text not null default 'امسح كود الـ QR أو حوّل على حساب InstaPay الموضح ثم أرسل بيانات التحويل للتأكيد.',
+  card_coming_soon boolean not null default true,
+  updated_at timestamptz not null default now()
+);
+
+insert into public.store_settings (id) values (1) on conflict (id) do nothing;
+
+alter table public.store_settings enable row level security;
+drop policy if exists "Public can read store settings" on public.store_settings;
+create policy "Public can read store settings"
+  on public.store_settings for select
+  using (true);
+revoke insert, update, delete on public.store_settings from anon, authenticated;
+
+-- 13. DYNAMIC STORE PRODUCTS (Editable price & availability from Admin Panel)
+create table if not exists public.store_products (
+  id text primary key,
+  name text not null,
+  badge text not null default '[VIP]',
+  price_egp integer not null check (price_egp >= 0),
+  price_usd numeric(10,2) not null default 3.00,
+  billing_label text not null default 'دفع مرة واحدة — مدى الحياة',
+  subtitle text not null default 'ميّز حسابك في ماينكرافت والديسكورد بخصائص VIP الكاملة',
+  is_available boolean not null default true,
+  command_template text not null default 'lp user {player} parent add vip',
+  updated_at timestamptz not null default now()
+);
+
+insert into public.store_products (id, name, badge, price_egp, price_usd, billing_label, subtitle, is_available, command_template)
+values (
+  'vip_rank',
+  'رتبة VIP',
+  '[VIP]',
+  150,
+  3.00,
+  'دفع مرة واحدة — مدى الحياة',
+  'ميّز حسابك في ماينكرافت والديسكورد بخصائص VIP الكاملة',
+  true,
+  'lp user {player} parent add vip'
+)
+on conflict (id) do nothing;
+
+alter table public.store_products enable row level security;
+drop policy if exists "Public can read store products" on public.store_products;
+create policy "Public can read store products"
+  on public.store_products for select
+  using (true);
+revoke insert, update, delete on public.store_products from anon, authenticated;
+
+-- 14. INSTAPAY FIELDS ON STORE ORDERS
+alter table public.store_orders add column if not exists instapay_sender text;
+alter table public.store_orders add column if not exists admin_note text;
+
+-- NOTE: To grant Admin access to your own account, run in SQL Editor:
+-- update public.profiles set is_admin = true where email = 'YOUR_ADMIN_EMAIL';

@@ -20,6 +20,7 @@ import { AuthModal } from './components/AuthModal';
 import { ProfileModal } from './components/ProfileModal';
 import { CompleteSetupModal } from './components/CompleteSetupModal';
 import TermsModal from './components/TermsModal';
+import AdminPanelModal from './components/AdminPanelModal';
 
 const INITIAL_STATUS: ServerStatus = {
   id: 1,
@@ -36,6 +37,7 @@ export function App() {
   const [authOpen, setAuthOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(false);
   const [congratsOpen, setCongratsOpen] = useState(false);
   const [serverStatus, setServerStatus] = useState<ServerStatus>(INITIAL_STATUS);
 
@@ -156,6 +158,7 @@ export function App() {
         onOpenAuth={() => setAuthOpen(true)}
         onOpenProfile={() => setProfileOpen(true)}
         onOpenTerms={() => setTermsOpen(true)}
+        onOpenAdmin={() => setAdminOpen(true)}
       />
 
       <main>
@@ -172,7 +175,6 @@ export function App() {
           onOpenProfile={() => setProfileOpen(true)}
           onOpenTerms={() => setTermsOpen(true)}
           onProfileRefresh={loadProfile}
-          onPaymentConfirmed={() => setCongratsOpen(true)}
         />
         <ApplicationsSection />
         <RulesSection />
@@ -207,6 +209,14 @@ export function App() {
         onAccepted={loadProfile}
         onRequireAuth={() => setAuthOpen(true)}
       />
+
+      {profile?.is_admin && (
+        <AdminPanelModal
+          isOpen={adminOpen}
+          onClose={() => setAdminOpen(false)}
+          onRefreshAll={loadProfile}
+        />
+      )}
 
       {/* VIP Purchase Congratulations Modal */}
       <AnimatePresence>

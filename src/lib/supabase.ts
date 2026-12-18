@@ -36,8 +36,47 @@ export interface UserProfile {
   vip_purchased_at: string | null;
   terms_accepted: boolean;
   terms_accepted_at: string | null;
+  is_admin?: boolean;
   lives: number;
   created_at: string;
+}
+
+export interface StoreSettings {
+  id: number;
+  instapay_email: string;
+  instapay_qr_url: string;
+  instapay_note: string;
+  card_coming_soon: boolean;
+  updated_at?: string;
+}
+
+export interface StoreProductRow {
+  id: string;
+  name: string;
+  badge: string;
+  price_egp: number;
+  price_usd: number;
+  billing_label: string;
+  subtitle: string;
+  is_available: boolean;
+  command_template: string;
+  updated_at?: string;
+}
+
+export interface AdminOrderRow {
+  id: string;
+  user_id: string;
+  mc_username: string;
+  product_id: string;
+  amount_cents: number;
+  currency: string;
+  payment_method: string;
+  gateway: string;
+  instapay_sender: string | null;
+  admin_note: string | null;
+  status: 'pending' | 'paid' | 'failed' | 'cancelled' | 'refunded';
+  created_at: string;
+  paid_at: string | null;
 }
 
 export interface ServerStatus {
@@ -92,7 +131,7 @@ export async function fetchServerStatus(): Promise<ServerStatus> {
 
   const { data, error } = await supabase
     .from('server_status')
-    .select('id, is_online, online_players, max_players, ping_ms, offline_label, updated_at')
+    .select('id, server_online, online_players, max_players, ping_ms, updated_at')
     .eq('id', 1)
     .maybeSingle();
 
@@ -101,7 +140,7 @@ export async function fetchServerStatus(): Promise<ServerStatus> {
   // Treat status older than 7 minutes as offline (plugin updates every 5 minutes)
   const updatedMs = new Date(data.updated_at).getTime();
   const isStale = Number.isNaN(updatedMs) || Date.now() - updatedMs > 7 * 60 * 1000;
-  const effectiveOnline = Boolean(data.is_online) && !isStale;
+  const effectiveOnline = Boolean(data.server_online) && !isStale;
 
   return {
     id: Number(data.id ?? 1),
@@ -109,9 +148,96 @@ export async function fetchServerStatus(): Promise<ServerStatus> {
     online_players: effectiveOnline ? Math.max(0, Math.trunc(Number(data.online_players ?? 0))) : 0,
     max_players: Math.max(1, Math.trunc(Number(data.max_players ?? 100))),
     ping_ms: effectiveOnline ? Math.max(1, Math.trunc(Number(data.ping_ms ?? 51))) : 51,
-    offline_label: data.offline_label || 'Under Development',
+    offline_label: 'Under Development',
     updated_at: data.updated_at,
   };
+}
+
+export async function fetchStoreCatalog(): Promise<{
+  settings: StoreSettings;
+  products: StoreProductRow[];
+}> {
+  const defaultSettings: StoreSettings = {
+    id: 1,
+    instapay_email: '',
+    instapay_qr_url: '',
+    instapay_note: 'امسح كود الـ QR أو حوّل على حساب InstaPay الموضح ثم أرسل بيانات التحويل للتأكيد.',
+    card_coming_soon: true,
+  };
+
+  if (!supabase) return { settings: defaultSettings, products: [] };
+
+  const [settingsRes, productsRes] = await Promise.all([
+    supabase.from('store_settings').select('*').eq('id', 1).maybeSingle(),
+    supabase.from('store_products').select('*').order('id', { ascending: true }),
+  ]);
+
+  return {
+    settings: (settingsRes.data as StoreSettings) || defaultSettings,
+    products: (productsRes.data as StoreProductRow[]) || [],
+  };
+}
+
+export async function submitInstaPayOrder(params: {
+  productId: string;
+  instapaySender: string;
+}): Promise<{ success?: boolean; orderId?: string; status?: string; error?: string }> {
+  if (!supabase) return { error: 'SUPABASE_NOT_CONFIGURED' };
+  const { data: sessionData } = await supabase.auth.getSession();
+  const accessToken = sessionData.session?.access_token;
+  if (!accessToken) return { error: 'UNAUTHORIZED' };
+
+  const { data, error } = await supabase.functions.invoke('instapay-submit', {
+    body: {
+      productId: params.productId,
+      instapaySender: params.instapaySender,
+    },
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+
+  if (error) {
+    const contextBody = (error as { context?: { json?: () => Promise<{ error?: string }> } }).context;
+    if (contextBody?.json) {
+      try {
+        const parsed = await contextBody.json();
+        if (parsed?.error) return { error: parsed.error };
+      } catch {
+        // ignore
+      }
+    }
+    return { error: error.message || 'INSTAPAY_SUBMIT_FAILED' };
+  }
+  return data ?? { error: 'EMPTY_RESPONSE' };
+}
+
+export async function invokeAdminAction<T = Record<string, unknown>>(
+  action: string,
+  payload: Record<string, unknown> = {}
+): Promise<T & { error?: string }> {
+  if (!supabase) return { error: 'SUPABASE_NOT_CONFIGURED' } as T & { error?: string };
+  const { data: sessionData } = await supabase.auth.getSession();
+  const accessToken = sessionData.session?.access_token;
+  if (!accessToken) return { error: 'UNAUTHORIZED' } as T & { error?: string };
+
+  const { data, error } = await supabase.functions.invoke('admin-actions', {
+    body: { action, ...payload },
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+
+  if (error) {
+    const contextBody = (error as { context?: { json?: () => Promise<{ error?: string }> } }).context;
+    if (contextBody?.json) {
+      try {
+        const parsed = await contextBody.json();
+        if (parsed?.error) return { error: parsed.error } as T & { error?: string };
+      } catch {
+        // ignore
+      }
+    }
+    return { error: error.message || 'ADMIN_ACTION_FAILED' } as T & { error?: string };
+  }
+
+  return (data ?? { error: 'EMPTY_RESPONSE' }) as T & { error?: string };
 }
 
 export async function acceptTermsRpc(): Promise<{ ok: boolean; error?: string }> {

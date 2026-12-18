@@ -10,6 +10,7 @@ interface NavbarProps {
   onOpenAuth: () => void;
   onOpenProfile: () => void;
   onOpenTerms: () => void;
+  onOpenAdmin: () => void;
 }
 
 const NAV_LINKS = [
@@ -20,7 +21,13 @@ const NAV_LINKS = [
   { href: '#rules', label: 'القوانين' },
 ];
 
-export function Navbar({ profile, onOpenAuth, onOpenProfile, onOpenTerms }: NavbarProps) {
+export function Navbar({
+  profile,
+  onOpenAuth,
+  onOpenProfile,
+  onOpenTerms,
+  onOpenAdmin,
+}: NavbarProps) {
   const [copied, setCopied] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -93,30 +100,42 @@ export function Navbar({ profile, onOpenAuth, onOpenProfile, onOpenTerms }: Navb
           </button>
 
           {profile ? (
-            <button
-              onClick={onOpenProfile}
-              className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-zinc-900/90 px-3.5 py-1.5 text-sm font-bold text-white transition-all hover:border-red-500/50 hover:bg-zinc-800 cursor-pointer"
-            >
-              {profile.mc_username ? (
-                <MinecraftHead
-                  username={profile.mc_username}
-                  skinUrl={profile.mc_skin_url}
-                  size={32}
-                  className="h-6 w-6 rounded-md border border-red-500/40"
-                />
-              ) : (
-                <User className="h-4 w-4 text-red-400" />
+            <div className="flex items-center gap-2">
+              {profile.is_admin && (
+                <button
+                  type="button"
+                  onClick={onOpenAdmin}
+                  className="flex items-center gap-1.5 rounded-xl border border-red-500/40 bg-red-600/20 px-3 py-1.5 text-xs font-black text-red-200 transition hover:bg-red-600 hover:text-white cursor-pointer"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  <span>Admin</span>
+                </button>
               )}
-              <span>{profile.mc_username || profile.username}</span>
-              {profile.vip_owned && (
-                <span className="rounded-md bg-amber-500/20 px-1.5 py-0.5 font-mono-code text-[10px] font-black text-amber-300">
-                  VIP
-                </span>
-              )}
-              {profile.mc_username && (
-                <ShieldCheck className="h-4 w-4 text-emerald-400" />
-              )}
-            </button>
+              <button
+                onClick={onOpenProfile}
+                className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-zinc-900/90 px-3.5 py-1.5 text-sm font-bold text-white transition-all hover:border-red-500/50 hover:bg-zinc-800 cursor-pointer"
+              >
+                {profile.mc_username ? (
+                  <MinecraftHead
+                    username={profile.mc_username}
+                    skinUrl={profile.mc_skin_url}
+                    size={32}
+                    className="h-6 w-6 rounded-md border border-red-500/40"
+                  />
+                ) : (
+                  <User className="h-4 w-4 text-red-400" />
+                )}
+                <span>{profile.mc_username || profile.username}</span>
+                {profile.vip_owned && (
+                  <span className="rounded-md bg-amber-500/20 px-1.5 py-0.5 font-mono-code text-[10px] font-black text-amber-300">
+                    VIP
+                  </span>
+                )}
+                {profile.mc_username && (
+                  <ShieldCheck className="h-4 w-4 text-emerald-400" />
+                )}
+              </button>
+            </div>
           ) : (
             <button
               onClick={onOpenAuth}
