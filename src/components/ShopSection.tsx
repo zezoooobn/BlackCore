@@ -24,6 +24,7 @@ import {
 import { STORE_PRODUCTS } from '../data/serverData';
 import {
   acceptTermsRpc,
+  cancelPendingInstaPayOrder,
   fetchStoreCatalog,
   submitInstaPayOrder,
   supabase,
@@ -88,6 +89,7 @@ export default function ShopSection({
   const [instapaySender, setInstapaySender] = useState('');
   const [proofImage, setProofImage] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [cancellingOrder, setCancellingOrder] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [copiedEmail, setCopiedEmail] = useState(false);
@@ -228,6 +230,17 @@ export default function ShopSection({
       img.src = reader.result;
     };
     reader.readAsDataURL(file);
+  };
+
+  const handleCancelPendingOrder = async () => {
+    if (cancellingOrder) return;
+    setCancellingOrder(true);
+    const res = await cancelPendingInstaPayOrder();
+    setCancellingOrder(false);
+    if (!res.error) {
+      setHasPendingOrder(false);
+      setSubmitSuccess(false);
+    }
   };
 
   const handleSubmitInstaPay = async (e: React.FormEvent) => {
@@ -427,9 +440,24 @@ export default function ShopSection({
                       </div>
 
                       {hasPendingOrder && (
-                        <div className="flex items-center justify-center gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2.5 text-xs font-bold text-amber-300">
-                          <Clock className="h-4 w-4 shrink-0" />
-                          <span>لديك طلب تحويل InstaPay قيد المراجعة حالياً</span>
+                        <div className="space-y-2 rounded-xl border border-amber-500/35 bg-amber-500/10 p-3 text-xs font-bold text-amber-300">
+                          <div className="flex items-center justify-center gap-2">
+                            <Clock className="h-4 w-4 shrink-0" />
+                            <span>لديك طلب تحويل InstaPay قيد المراجعة حالياً</span>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={cancellingOrder}
+                            onClick={handleCancelPendingOrder}
+                            className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-red-500/40 bg-red-500/15 px-3 py-1.5 text-[11px] font-bold text-red-300 transition hover:bg-red-600 hover:text-white disabled:opacity-50 cursor-pointer"
+                          >
+                            {cancellingOrder ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <X className="h-3.5 w-3.5" />
+                            )}
+                            <span>إلغاء الطلب الحالي</span>
+                          </button>
                         </div>
                       )}
 

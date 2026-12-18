@@ -213,6 +213,26 @@ export async function submitInstaPayOrder(params: {
   return data ?? { error: 'EMPTY_RESPONSE' };
 }
 
+export async function cancelPendingInstaPayOrder(): Promise<{
+  success?: boolean;
+  error?: string;
+}> {
+  if (!supabase) return { error: 'SUPABASE_NOT_CONFIGURED' };
+  const { data: sessionData } = await supabase.auth.getSession();
+  const accessToken = sessionData.session?.access_token;
+  if (!accessToken) return { error: 'UNAUTHORIZED' };
+
+  const { data, error } = await supabase.functions.invoke('instapay-submit', {
+    body: { action: 'cancel' },
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+
+  if (error) {
+    return { error: error.message || 'CANCEL_FAILED' };
+  }
+  return data ?? { success: true };
+}
+
 export async function invokeAdminAction<T = Record<string, unknown>>(
   action: string,
   payload: Record<string, unknown> = {}

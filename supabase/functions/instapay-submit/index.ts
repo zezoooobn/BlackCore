@@ -19,6 +19,26 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json();
+    const action = String(body?.action ?? 'submit').trim();
+    const { user, supabase } = auth;
+
+    if (action === 'cancel') {
+      const { data: cancelled, error: cancelErr } = await supabase
+        .from('store_orders')
+        .update({ status: 'cancelled' })
+        .eq('user_id', user.id)
+        .eq('status', 'pending')
+        .select('id');
+
+      if (cancelErr) {
+        return jsonResponse({ error: 'CANCEL_FAILED' }, 500);
+      }
+      return jsonResponse({
+        success: true,
+        cancelledCount: cancelled?.length ?? 0,
+      });
+    }
+
     const productId = String(body?.productId ?? 'vip_rank').trim();
     const instapaySender = String(body?.instapaySender ?? '').trim();
     const proofImage = String(body?.proofImage ?? '').trim();
@@ -32,8 +52,6 @@ Deno.serve(async (req) => {
     if (proofImage.length > 1_500_000) {
       return jsonResponse({ error: 'PROOF_IMAGE_TOO_LARGE' }, 400);
     }
-
-    const { user, supabase } = auth;
 
     const [{ data: profile, error: profErr }, { data: product, error: prodErr }] =
       await Promise.all([

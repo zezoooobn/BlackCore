@@ -564,7 +564,7 @@ export default function AdminPanelModal({
                                   {ord.instapay_sender || '-'}
                                 </span>
                               </p>
-                              {ord.instapay_proof_url && (
+                              {ord.instapay_proof_url ? (
                                 <button
                                   type="button"
                                   onClick={() => setPreviewProofUrl(ord.instapay_proof_url || null)}
@@ -577,6 +577,10 @@ export default function AdminPanelModal({
                                   />
                                   <span>عرض صورة التحويل</span>
                                 </button>
+                              ) : (
+                                <p className="text-[11px] text-zinc-500">
+                                  لا توجد صورة تحويل مرفقة لهذا الطلب
+                                </p>
                               )}
                               <p className="font-mono-code text-[10px] text-zinc-500">
                                 {new Date(ord.created_at).toLocaleString('ar-EG')}
