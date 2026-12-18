@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { User, Lock, CheckCircle2, Loader2, Mail, X } from 'lucide-react';
-import { supabase, type UserProfile } from '../lib/supabase';
+import { acceptTermsRpc, supabase, type UserProfile } from '../lib/supabase';
 
 interface CompleteSetupModalProps {
   open: boolean;
   profile: UserProfile | null;
   onCompleted: () => Promise<void>;
   onCancel: () => Promise<void> | void;
+  onOpenTerms?: () => void;
 }
 
 export function CompleteSetupModal({
@@ -15,9 +16,11 @@ export function CompleteSetupModal({
   profile,
   onCompleted,
   onCancel,
+  onOpenTerms,
 }: CompleteSetupModalProps) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -47,6 +50,10 @@ export function CompleteSetupModal({
       setError('كلمة المرور يجب أن تكون 6 أحرف على الأقل.');
       return;
     }
+    if (!termsAccepted) {
+      setError('يجب الموافقة على الشروط والأحكام أولاً لإكمال إنشاء الحساب.');
+      return;
+    }
 
     setLoading(true);
     try {
@@ -70,6 +77,7 @@ export function CompleteSetupModal({
         return;
       }
 
+      await acceptTermsRpc();
       await onCompleted();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'حدث خطأ أثناء حفظ البيانات.');
@@ -167,6 +175,31 @@ export function CompleteSetupModal({
                     className="w-full rounded-xl border border-white/10 bg-black/50 py-3 pr-10 pl-4 text-sm text-white placeholder:text-zinc-600 focus:border-red-500 focus:outline-none"
                   />
                 </div>
+              </div>
+
+              <div className="rounded-xl border border-white/10 bg-black/40 p-3">
+                <label className="flex cursor-pointer items-start gap-2 text-xs font-bold text-zinc-200 select-none">
+                  <input
+                    type="checkbox"
+                    checked={termsAccepted}
+                    onChange={(e) => setTermsAccepted(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 shrink-0 rounded border-white/20 bg-black/60 accent-red-600 cursor-pointer"
+                  />
+                  <span>
+                    أوافق على{' '}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onOpenTerms?.();
+                      }}
+                      className="text-red-400 underline hover:text-red-300 cursor-pointer"
+                    >
+                      الشروط والأحكام
+                    </button>{' '}
+                    (مطلوب لإكمال الحساب)
+                  </span>
+                </label>
               </div>
 
               {error && (

@@ -207,6 +207,7 @@ export function App() {
           setAuthError(null);
         }}
         onSuccess={loadProfile}
+        onOpenTerms={() => setTermsOpen(true)}
         initialError={authError}
       />
 
@@ -215,6 +216,7 @@ export function App() {
         profile={profile}
         onCompleted={loadProfile}
         onCancel={handleSignOut}
+        onOpenTerms={() => setTermsOpen(true)}
       />
 
       <ProfileModal

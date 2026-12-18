@@ -11,18 +11,30 @@ import {
   AlertTriangle,
   ArrowRight,
 } from 'lucide-react';
-import { supabase, isSupabaseConfigured, turnstileSiteKey } from '../lib/supabase';
+import {
+  acceptTermsRpc,
+  supabase,
+  isSupabaseConfigured,
+  turnstileSiteKey,
+} from '../lib/supabase';
 
 interface AuthModalProps {
   open: boolean;
   onClose: () => void;
   onSuccess: () => void;
+  onOpenTerms?: () => void;
   initialError?: string | null;
 }
 
 type AuthMode = 'login' | 'signup' | 'verify_otp';
 
-export function AuthModal({ open, onClose, onSuccess, initialError }: AuthModalProps) {
+export function AuthModal({
+  open,
+  onClose,
+  onSuccess,
+  onOpenTerms,
+  initialError,
+}: AuthModalProps) {
   const [mode, setMode] = useState<AuthMode>('login');
   const [identifier, setIdentifier] = useState(''); // Username or Email for login
   const [username, setUsername] = useState('');
@@ -31,6 +43,7 @@ export function AuthModal({ open, onClose, onSuccess, initialError }: AuthModalP
   const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', '']);
   const [captchaToken, setCaptchaToken] = useState<string | undefined>(undefined);
   const [turnstileKey, setTurnstileKey] = useState(0);
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -45,6 +58,7 @@ export function AuthModal({ open, onClose, onSuccess, initialError }: AuthModalP
       setInfo(null);
       setCaptchaToken(undefined);
       setTurnstileKey((k) => k + 1);
+      setTermsAccepted(false);
     }
   }, [open, initialError]);
 
@@ -136,6 +150,11 @@ export function AuthModal({ open, onClose, onSuccess, initialError }: AuthModalP
     setLoading(true);
     try {
       if (mode === 'signup') {
+        if (!termsAccepted) {
+          setError('يجب الموافقة على الشروط والأحكام أولاً قبل إنشاء الحساب.');
+          setLoading(false);
+          return;
+        }
         const cleanUser = username.trim();
         if (!/^[a-zA-Z0-9_\u0600-\u06FF ]{3,24}$/.test(cleanUser)) {
           setError('اسم المستخدم يجب أن يكون بين 3 و 24 حرفاً بدون رموز غير صالحة.');
@@ -154,6 +173,7 @@ export function AuthModal({ open, onClose, onSuccess, initialError }: AuthModalP
         if (signUpError) throw signUpError;
 
         if (data.session) {
+          await acceptTermsRpc();
           onSuccess();
           onClose();
         } else {
@@ -175,6 +195,9 @@ export function AuthModal({ open, onClose, onSuccess, initialError }: AuthModalP
         });
         if (otpError) throw otpError;
 
+        if (termsAccepted) {
+          await acceptTermsRpc();
+        }
         onSuccess();
         onClose();
       } else {
@@ -407,6 +430,34 @@ export function AuthModal({ open, onClose, onSuccess, initialError }: AuthModalP
                       />
                     </div>
                   </div>
+
+                  {/* Terms & Conditions Consent (Signup only, manual checkbox) */}
+                  {mode === 'signup' && (
+                    <div className="rounded-xl border border-white/10 bg-black/40 p-3">
+                      <label className="flex cursor-pointer items-start gap-2 text-xs font-bold text-zinc-200 select-none">
+                        <input
+                          type="checkbox"
+                          checked={termsAccepted}
+                          onChange={(e) => setTermsAccepted(e.target.checked)}
+                          className="mt-0.5 h-4 w-4 shrink-0 rounded border-white/20 bg-black/60 accent-red-600 cursor-pointer"
+                        />
+                        <span>
+                          أوافق على{' '}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              onOpenTerms?.();
+                            }}
+                            className="text-red-400 underline hover:text-red-300 cursor-pointer"
+                          >
+                            الشروط والأحكام
+                          </button>{' '}
+                          (مطلوب لإنشاء الحساب)
+                        </span>
+                      </label>
+                    </div>
+                  )}
 
                   {/* Cloudflare Turnstile Captcha */}
                   <div className="pt-1">

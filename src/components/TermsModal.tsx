@@ -46,6 +46,16 @@ const TERMS_CLAUSES = [
     title: '5. التعديلات والصيانة وتحديث المواسم',
     text: 'يحتفظ فريق BlackCore بالحق في تطوير السيرفر، تعديل بعض خصائص الرتب للحفاظ على توازن اللعب، أو إجراء صيانة دورية وإطلاق مواسم جديدة دون أن يترتب على ذلك أي التزام مالي.',
   },
+  {
+    icon: ShieldAlert,
+    title: '6. إخلاء المسؤولية عن البيانات الشخصية (الإيميل وكلمة المرور)',
+    text: 'الموقع وإدارته غير مسؤولين نهائياً عن بياناتك المسجلة على الموقع مثل البريد الإلكتروني أو كلمة المرور أو أي معلومات أخرى. تقع مسؤولية حماية بياناتك وعدم استخدام كلمات مرور حساسة أو مكررة على عاتقك الشخصي بالكامل.',
+  },
+  {
+    icon: Ban,
+    title: '7. حظر رفع القضايا أو الملاحقة القانونية',
+    text: 'بموافقتك على هذه الشروط واستخدامك للموقع، فإنك تقر وتوافق بشكل نهائي على أنه ممنوع رفع أي قضايا أو شكاوى أو ملاحقة قانونية أو محاكمة ضد الموقع أو المستضيف (Hosting) أو المطورين أو الإدارة أو أي شخص له علاقة بالموقع تحت أي ظرف كان.',
+  },
 ];
 
 export default function TermsModal({
@@ -56,12 +66,18 @@ export default function TermsModal({
   onRequireAuth,
 }: TermsModalProps) {
   const [saving, setSaving] = useState(false);
+  const [checked, setChecked] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleConfirm = async () => {
     if (!profile) {
       onClose();
       onRequireAuth();
+      return;
+    }
+
+    if (!checked) {
+      setErrorMsg('يرجى وضع علامة صح للموافقة على الشروط والأحكام أولاً.');
       return;
     }
 
@@ -86,7 +102,7 @@ export default function TermsModal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
           onClick={onClose}
         >
           <motion.div
@@ -148,39 +164,56 @@ export default function TermsModal({
             </div>
 
             {/* Footer */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-white/[0.02] px-6 py-4">
-              {profile?.terms_accepted ? (
-                <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2 text-xs font-bold text-emerald-300">
-                  <CheckCircle2 className="h-4 w-4" />
-                  <span>تمت الموافقة والتأكيد على الشروط والأحكام</span>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={handleConfirm}
-                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-red-600 to-rose-600 px-5 py-2.5 text-xs font-black text-white shadow-lg shadow-red-600/25 transition hover:brightness-110 disabled:opacity-60"
-                >
-                  {saving ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <CheckCircle2 className="h-4 w-4" />
-                  )}
-                  <span>
-                    {profile
-                      ? 'أوافق وأؤكد على الشروط والأحكام'
-                      : 'سجّل الدخول للموافقة والتأكيد'}
-                  </span>
-                </button>
+            <div className="flex flex-col gap-3 border-t border-white/10 bg-white/[0.02] px-6 py-4">
+              {!profile?.terms_accepted && profile && (
+                <label className="flex cursor-pointer items-center gap-2.5 text-xs font-bold text-zinc-200 select-none">
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={(e) => {
+                      setChecked(e.target.checked);
+                      if (e.target.checked) setErrorMsg(null);
+                    }}
+                    className="h-4 w-4 rounded border-white/20 bg-black/60 accent-red-600 cursor-pointer"
+                  />
+                  <span>أقر بقراءة وفهم جميع الشروط والأحكام أعلاه وأوافق عليها بنفسي</span>
+                </label>
               )}
 
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-xs font-bold text-zinc-300 transition hover:bg-white/10 hover:text-white"
-              >
-                إغلاق
-              </button>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                {profile?.terms_accepted ? (
+                  <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2 text-xs font-bold text-emerald-300">
+                    <CheckCircle2 className="h-4 w-4" />
+                    <span>تمت الموافقة والتأكيد على الشروط والأحكام</span>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={saving || (Boolean(profile) && !checked)}
+                    onClick={handleConfirm}
+                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-red-600 to-rose-600 px-5 py-2.5 text-xs font-black text-white shadow-lg shadow-red-600/25 transition hover:brightness-110 disabled:opacity-50 cursor-pointer"
+                  >
+                    {saving ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <CheckCircle2 className="h-4 w-4" />
+                    )}
+                    <span>
+                      {profile
+                        ? 'تأكيد الموافقة على الشروط والأحكام'
+                        : 'سجّل الدخول للموافقة والتأكيد'}
+                    </span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-xs font-bold text-zinc-300 transition hover:bg-white/10 hover:text-white cursor-pointer"
+                >
+                  إغلاق
+                </button>
+              </div>
             </div>
           </motion.div>
         </motion.div>

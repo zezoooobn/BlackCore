@@ -168,7 +168,8 @@ export default function ShopSection({
     if (profile.vip_owned) return;
 
     if (!profile.terms_accepted) {
-      await handleToggleAcceptTerms();
+      setCheckoutError('يجب قراءة والموافقة على الشروط والأحكام أولاً قبل الشراء.');
+      return;
     }
 
     setCheckoutError(null);
@@ -461,10 +462,42 @@ export default function ShopSection({
                         </div>
                       )}
 
+                      {!termsAccepted ? (
+                        <div className="space-y-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-right">
+                          <label className="flex cursor-pointer items-start gap-2 text-xs font-bold text-amber-100 select-none">
+                            <input
+                              type="checkbox"
+                              checked={false}
+                              disabled={acceptingTerms}
+                              onChange={handleToggleAcceptTerms}
+                              className="mt-0.5 h-4 w-4 shrink-0 rounded border-white/20 bg-black/60 accent-amber-500 cursor-pointer"
+                            />
+                            <span>
+                              {acceptingTerms
+                                ? 'جاري حفظ الموافقة...'
+                                : 'أوافق بنفسي على الشروط والأحكام (مطلوب قبل الشراء)'}
+                            </span>
+                          </label>
+                          <button
+                            type="button"
+                            onClick={onOpenTerms}
+                            className="text-[11px] font-bold text-amber-300 underline hover:text-amber-200 cursor-pointer"
+                          >
+                            اقرأ الشروط والأحكام كاملة
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-[11px] font-bold text-emerald-300">
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                          <span>تمت الموافقة على الشروط والأحكام</span>
+                        </div>
+                      )}
+
                       <button
                         type="button"
+                        disabled={!termsAccepted || acceptingTerms}
                         onClick={handleStartCheckout}
-                        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-amber-500 via-yellow-500 to-amber-400 px-5 py-3.5 text-sm font-black text-zinc-950 shadow-lg shadow-amber-500/25 transition hover:scale-[1.01] hover:brightness-110 cursor-pointer"
+                        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-amber-500 via-yellow-500 to-amber-400 px-5 py-3.5 text-sm font-black text-zinc-950 shadow-lg shadow-amber-500/25 transition hover:scale-[1.01] hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                       >
                         <Crown className="h-4 w-4" />
                         <span>ادفع عبر InstaPay الآن</span>
