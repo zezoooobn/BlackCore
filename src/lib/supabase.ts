@@ -142,12 +142,15 @@ export async function fetchServerStatus(): Promise<ServerStatus> {
   const isStale = Number.isNaN(updatedMs) || Date.now() - updatedMs > 7 * 60 * 1000;
   const effectiveOnline = Boolean(data.server_online) && !isStale;
 
+  const rawPing = Math.trunc(Number(data.ping_ms ?? 51));
+  const clampedPing = Number.isNaN(rawPing) ? 51 : Math.min(55, Math.max(25, rawPing));
+
   return {
     id: Number(data.id ?? 1),
     is_online: effectiveOnline,
     online_players: effectiveOnline ? Math.max(0, Math.trunc(Number(data.online_players ?? 0))) : 0,
     max_players: Math.max(1, Math.trunc(Number(data.max_players ?? 100))),
-    ping_ms: effectiveOnline ? Math.max(1, Math.trunc(Number(data.ping_ms ?? 51))) : 51,
+    ping_ms: effectiveOnline ? clampedPing : 51,
     offline_label: 'Under Development',
     updated_at: data.updated_at,
   };

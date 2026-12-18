@@ -84,7 +84,7 @@ Deno.serve(async (req) => {
 
     const safeOrigin = returnOrigin.startsWith('https://') || returnOrigin.startsWith('http://localhost')
       ? returnOrigin.replace(/\/$/, '')
-      : (Deno.env.get('PUBLIC_SITE_URL') ?? 'https://blackcore.vercel.app');
+      : (Deno.env.get('PUBLIC_SITE_URL') ?? 'https://blackcore1.vercel.app');
 
     // ---------------- PAYPAL CHECKOUT ----------------
     if (gateway === 'paypal') {

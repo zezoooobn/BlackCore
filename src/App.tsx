@@ -35,6 +35,7 @@ const INITIAL_STATUS: ServerStatus = {
 export function App() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
@@ -90,7 +91,7 @@ export function App() {
     }
   }, []);
 
-  // Poll live server status from Supabase (plugin pushes every 5 minutes)
+  // Poll live server status from Supabase (every 2 minutes)
   useEffect(() => {
     let mounted = true;
     const refreshStatus = async () => {
@@ -98,7 +99,7 @@ export function App() {
       if (mounted) setServerStatus(next);
     };
     refreshStatus();
-    const timer = window.setInterval(refreshStatus, 60_000);
+    const timer = window.setInterval(refreshStatus, 120_000);
     return () => {
       mounted = false;
       window.clearInterval(timer);
@@ -117,6 +118,23 @@ export function App() {
 
     return () => subscription.unsubscribe();
   }, [loadProfile]);
+
+  // Surface OAuth redirect errors (e.g. Google/Discord provider or Redirect URL mismatch)
+  useEffect(() => {
+    const searchParams = new URLSearchParams(window.location.search);
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const oauthErr =
+      searchParams.get('error_description') ||
+      searchParams.get('error') ||
+      hashParams.get('error_description') ||
+      hashParams.get('error');
+
+    if (!oauthErr) return;
+
+    setAuthError(oauthErr);
+    setAuthOpen(true);
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }, []);
 
   // Verify gateway redirect return (?payment_return=1&order_id=...)
   useEffect(() => {
@@ -184,14 +202,19 @@ export function App() {
 
       <AuthModal
         open={authOpen}
-        onClose={() => setAuthOpen(false)}
+        onClose={() => {
+          setAuthOpen(false);
+          setAuthError(null);
+        }}
         onSuccess={loadProfile}
+        initialError={authError}
       />
 
       <CompleteSetupModal
         open={needsSetup}
         profile={profile}
         onCompleted={loadProfile}
+        onCancel={handleSignOut}
       />
 
       <ProfileModal

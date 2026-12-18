@@ -17,11 +17,12 @@ interface AuthModalProps {
   open: boolean;
   onClose: () => void;
   onSuccess: () => void;
+  initialError?: string | null;
 }
 
 type AuthMode = 'login' | 'signup' | 'verify_otp';
 
-export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
+export function AuthModal({ open, onClose, onSuccess, initialError }: AuthModalProps) {
   const [mode, setMode] = useState<AuthMode>('login');
   const [identifier, setIdentifier] = useState(''); // Username or Email for login
   const [username, setUsername] = useState('');
@@ -40,12 +41,12 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
     if (open) {
       setMode('login');
       setOtpDigits(['', '', '', '', '', '']);
-      setError(null);
+      setError(initialError ?? null);
       setInfo(null);
       setCaptchaToken(undefined);
       setTurnstileKey((k) => k + 1);
     }
-  }, [open]);
+  }, [open, initialError]);
 
   useEffect(() => {
     if (mode === 'verify_otp') {
@@ -416,6 +417,12 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
                           siteKey={turnstileSiteKey}
                           onSuccess={(token) => setCaptchaToken(token)}
                           onExpire={() => setCaptchaToken(undefined)}
+                          onError={() => {
+                            setCaptchaToken(undefined);
+                            setError(
+                              'فشل تحميل التحقق الأمني (Cloudflare Turnstile). تأكد من إضافة الدومين الحالي في إعدادات Turnstile.'
+                            );
+                          }}
                           options={{ theme: 'dark' }}
                         />
                       </div>

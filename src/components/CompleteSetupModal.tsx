@@ -1,25 +1,38 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { User, Lock, CheckCircle2, Loader2, Mail } from 'lucide-react';
+import { User, Lock, CheckCircle2, Loader2, Mail, X } from 'lucide-react';
 import { supabase, type UserProfile } from '../lib/supabase';
 
 interface CompleteSetupModalProps {
   open: boolean;
   profile: UserProfile | null;
   onCompleted: () => Promise<void>;
+  onCancel: () => Promise<void> | void;
 }
 
 export function CompleteSetupModal({
   open,
   profile,
   onCompleted,
+  onCancel,
 }: CompleteSetupModalProps) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (!profile) return null;
+
+  const handleCancel = async () => {
+    if (loading || cancelling) return;
+    setCancelling(true);
+    try {
+      await onCancel();
+    } finally {
+      setCancelling(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -73,6 +86,7 @@ export function CompleteSetupModal({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            onClick={handleCancel}
             className="absolute inset-0 bg-black/85 backdrop-blur-sm"
           />
 
@@ -82,6 +96,16 @@ export function CompleteSetupModal({
             exit={{ opacity: 0, scale: 0.94, y: 16 }}
             className="glass-obsidian relative z-10 max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-red-500/35 p-5 shadow-2xl sm:p-6"
           >
+            <button
+              type="button"
+              onClick={handleCancel}
+              disabled={loading || cancelling}
+              aria-label="إلغاء وإغلاق"
+              className="absolute top-4 left-4 rounded-xl border border-white/10 bg-white/5 p-1.5 text-zinc-400 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50 cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
             <div className="flex items-center gap-3">
               <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-500/20 text-emerald-400">
                 <CheckCircle2 className="h-6 w-6" />
@@ -153,11 +177,21 @@ export function CompleteSetupModal({
 
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || cancelling}
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-red-600 to-rose-700 py-3.5 text-sm font-black text-white shadow-lg shadow-red-600/25 transition-all hover:brightness-110 disabled:opacity-60 cursor-pointer"
               >
                 {loading && <Loader2 className="h-4 w-4 animate-spin" />}
                 <span>حفظ والدخول للحساب</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleCancel}
+                disabled={loading || cancelling}
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 py-2.5 text-xs font-bold text-zinc-400 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50 cursor-pointer"
+              >
+                {cancelling && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                <span>إلغاء إنشاء الحساب</span>
               </button>
             </form>
           </motion.div>
