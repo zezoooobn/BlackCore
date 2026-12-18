@@ -211,7 +211,7 @@ export function HeroSection({
                 <div className="mt-2 flex items-baseline gap-1.5 sm:gap-2">
                   <Activity className="h-4 w-4 text-emerald-400 sm:h-5 sm:w-5" />
                   <span className="font-mono-code text-xl font-black text-white sm:text-3xl">
-                    {serverStatus.is_online ? Math.trunc(serverStatus.ping_ms) : 51}
+                    48
                   </span>
                   <span className="font-mono-code text-[11px] font-bold text-emerald-400 sm:text-xs">ms</span>
                 </div>

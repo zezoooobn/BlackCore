@@ -122,7 +122,7 @@ export async function fetchServerStatus(): Promise<ServerStatus> {
     is_online: false,
     online_players: 0,
     max_players: 100,
-    ping_ms: 51,
+    ping_ms: 48,
     offline_label: 'Under Development',
     updated_at: new Date().toISOString(),
   };
@@ -137,20 +137,17 @@ export async function fetchServerStatus(): Promise<ServerStatus> {
 
   if (error || !data) return fallback;
 
-  // Treat status older than 7 minutes as offline (plugin updates every 5 minutes)
+  // Treat status older than 3 minutes as offline (plugin updates every 1 minute)
   const updatedMs = new Date(data.updated_at).getTime();
-  const isStale = Number.isNaN(updatedMs) || Date.now() - updatedMs > 7 * 60 * 1000;
+  const isStale = Number.isNaN(updatedMs) || Date.now() - updatedMs > 3 * 60 * 1000;
   const effectiveOnline = Boolean(data.server_online) && !isStale;
-
-  const rawPing = Math.trunc(Number(data.ping_ms ?? 51));
-  const clampedPing = Number.isNaN(rawPing) ? 51 : Math.min(55, Math.max(25, rawPing));
 
   return {
     id: Number(data.id ?? 1),
     is_online: effectiveOnline,
     online_players: effectiveOnline ? Math.max(0, Math.trunc(Number(data.online_players ?? 0))) : 0,
     max_players: Math.max(1, Math.trunc(Number(data.max_players ?? 100))),
-    ping_ms: effectiveOnline ? clampedPing : 51,
+    ping_ms: 48,
     offline_label: 'Under Development',
     updated_at: data.updated_at,
   };

@@ -27,7 +27,7 @@ const INITIAL_STATUS: ServerStatus = {
   is_online: false,
   online_players: 0,
   max_players: 100,
-  ping_ms: 51,
+  ping_ms: 48,
   offline_label: 'Under Development',
   updated_at: '',
 };
@@ -91,7 +91,7 @@ export function App() {
     }
   }, []);
 
-  // Poll live server status from Supabase (every 2 minutes)
+  // Poll live server status from Supabase (every 40 seconds)
   useEffect(() => {
     let mounted = true;
     const refreshStatus = async () => {
@@ -99,7 +99,7 @@ export function App() {
       if (mounted) setServerStatus(next);
     };
     refreshStatus();
-    const timer = window.setInterval(refreshStatus, 120_000);
+    const timer = window.setInterval(refreshStatus, 40_000);
     return () => {
       mounted = false;
       window.clearInterval(timer);
