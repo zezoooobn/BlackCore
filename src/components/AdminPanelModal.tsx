@@ -85,7 +85,7 @@ export default function AdminPanelModal({
     }
     setProducts(res.products || []);
     setOrders(res.orders || []);
-    setUsers(res.users || []);
+    setUsers((res.users || []).filter((u) => u.setup_completed !== false));
   }, []);
 
   useEffect(() => {

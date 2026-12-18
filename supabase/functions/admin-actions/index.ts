@@ -47,6 +47,7 @@ Deno.serve(async (req) => {
           .select(
             'id, username, email, discord_id, discord_username, google_connected, setup_completed, mc_username, mc_uuid, mc_linked_at, rank, vip_owned, lives, terms_accepted, is_admin, created_at'
           )
+          .eq('setup_completed', true)
           .order('created_at', { ascending: false })
           .limit(300),
       ]);

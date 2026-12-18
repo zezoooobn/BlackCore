@@ -60,7 +60,12 @@ export function CompleteSetupModal({
       const { error: passError } = await supabase.auth.updateUser({
         password,
       });
-      if (passError) throw passError;
+      if (
+        passError &&
+        !passError.message.toLowerCase().includes('different from the old password')
+      ) {
+        throw passError;
+      }
 
       const { data, error: rpcError } = await supabase.rpc('complete_oauth_profile', {
         p_username: username.trim(),
